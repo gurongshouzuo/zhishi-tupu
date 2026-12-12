@@ -414,11 +414,6 @@ nav button{padding:7px 10px;font-size:14px}
 </section>
 </main>
 
-<footer>
-发现错误或有建议？点右下角「反馈」告诉我们。<br>
-数据来自开源项目 cn-math-taxonomy（CC BY-NC 4.0，非商业使用并署名）· <a href="https://math.pansgo.com/" target="_blank" rel="noopener">原站 math.pansgo.com</a>
-</footer>
-<button class="feedback" id="feedbackBtn">💬 反馈</button>
 
 <div class="modal" id="modal"><div class="box">
 <h3 id="modalTitle" style="margin-top:0"></h3>
@@ -678,7 +673,6 @@ var g=e.target.closest("[data-go]");if(g)go(g.dataset.go);
 function showModal(title,body){$("#modalTitle").textContent=title;$("#modalBody").innerHTML=body;$("#modal").classList.add("on");}
 $("#modalClose").onclick=function(){$("#modal").classList.remove("on");};
 $("#modal").addEventListener("click",function(e){if(e.target===this)this.classList.remove("on");});
-$("#feedbackBtn").onclick=function(){showModal("反馈","<p>发现知识点、题目或先修关系有问题，可以到原项目仓库提 Issue：</p><p><a href='https://github.com/xiaoyang111222/cn-math-taxonomy/issues' target='_blank' rel='noopener'>github.com/xiaoyang111222/cn-math-taxonomy/issues</a></p>");};
 
 /* ---------- 首页 ---------- */
 $("#subjectPills").innerHTML=SUBJECTS.map(function(s){
