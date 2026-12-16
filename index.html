@@ -1251,14 +1251,19 @@ function runOcr(){
   sc.onerror=function(){btn.disabled=false;status.textContent="识别引擎加载失败，请手动输入题干后匹配。";};
   document.head.appendChild(sc);
 }
+/* OCR 常把汉字逐字隔开（「长 方 形 面 积」），匹配前只在副本里去掉汉字之间的空白；
+   输入框里的识别原文不动，保留给用户校对 */
+function stripHanSpaces(s){
+  return String(s).replace(/([\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff])\s+(?=[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff])/g,"$1");
+}
 function matchPhoto(){
-  var text=document.getElementById("photoText").value.trim();
+  var text=stripHanSpaces(document.getElementById("photoText").value.trim());
   var box=document.getElementById("photoResult");
   if(!text){box.innerHTML='<div class="empty">先输入或识别出题干文字，再匹配知识点。</div>';return;}
   var scored=TOPICS.map(function(t){
     var score=0;
-    if(text.indexOf(t.name)>=0)score+=5;
-    t.kw.forEach(function(k){if(k.length>=2&&text.indexOf(k)>=0)score+=2;});
+    if(text.indexOf(stripHanSpaces(t.name))>=0)score+=5;
+    t.kw.forEach(function(k){if(k.length>=2&&text.indexOf(stripHanSpaces(k))>=0)score+=2;});
     return {t:t,score:score};
   }).filter(function(x){return x.score>0;}).sort(function(a,b){return b.score-a.score;}).slice(0,5);
   if(!scored.length){box.innerHTML='<div class="empty">暂未匹配到知识点。可以补充题干里的关键词（如「面积」「分数」「光合作用」）再试，或去知识图谱搜索。</div>';return;}
