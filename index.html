@@ -368,6 +368,12 @@ h2{margin-top:30px}
 .stars{color:#d97706;letter-spacing:1px}.mainline{font-weight:700;color:#1d4ed8}
 .visual{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px;margin:10px 0;overflow:auto}
 .visual svg{width:100%;height:auto;min-width:280px}
+.vlab{background:linear-gradient(135deg,#eff6ff,#fff7ed);border:1px solid #bfdbfe;border-radius:14px;padding:14px;margin:12px 0}
+.vlab h4{margin:0 0 4px;font-size:16px}.vlab .vsub{color:var(--mut);font-size:13.5px;line-height:1.6}
+.vlab svg{width:100%;height:auto;min-width:280px;background:#fff;border-radius:10px;touch-action:none;cursor:ew-resize}
+.vlab .vread{background:#fff;border:1px dashed #93c5fd;border-radius:10px;padding:10px 12px;line-height:1.7;margin-top:8px}
+.slider-row{display:grid;grid-template-columns:110px 1fr 52px;gap:10px;align-items:center;margin:8px 0}
+.slider-row input{width:100%;min-height:36px}
 .slider-row{display:grid;grid-template-columns:90px 1fr 70px;gap:10px;align-items:center;margin:8px 0}
 .level-btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .diag-code{display:inline-block;background:#fef3c7;color:#92400e;border-radius:999px;padding:2px 9px;font-weight:700}
@@ -1355,6 +1361,74 @@ function updateQuad(el){
   box.querySelector("#quadSvg").innerHTML=svgQuad(a,c);
   box.querySelector("#quadA").textContent=a.toFixed(1);box.querySelector("#quadC").textContent=c.toFixed(1);
 }
+
+/* ============ VisualLearning 思路：可拖动交互模型（原创） ============ */
+function vlKind(t){
+  if(t.subject==="物理")return "mech";
+  if(t.subject!=="数学")return "";
+  if(t.mainline==="函数"||/函数|导数|三角函数|数列/.test(t.name))return "func";
+  if(t.mainline==="图形与几何"||/三角形|圆|平行|角|面积|周长|相似|全等|坐标|几何|四边形|向量/.test(t.name))return "geo";
+  return "num";
+}
+function visualLab(t){
+  var k=vlKind(t);if(!k)return "";
+  var cfg={
+    func:{title:"可拖动模型 · 函数图像探索",sub:"拖动图面或滑杆改变 a、b，看曲线、顶点与变化率怎样一起变。",l1:"a（弯曲/开口）",min1:-2,max1:2,step1:0.1,v1:1,l2:"b（倾斜程度）",min2:-3,max2:3,step2:0.1,v2:0},
+    geo:{title:"可拖动模型 · 三角形几何探索",sub:"拖动图面移动顶点 B，或用滑杆调位置，实时看边长、面积与顶角。",l1:"顶点 B 横向位置",min1:90,max1:250,step1:1,v1:150,l2:"顶点 B 高度",min2:40,max2:160,step2:1,v2:70},
+    mech:{title:"可拖动模型 · 力学探索",sub:"拖动图面或滑杆改变质量与推力，看摩擦、合力与加速度。地面摩擦因数取 0.2，g 取 10 m/s²。",l1:"质量 m（kg）",min1:1,max1:10,step1:0.5,v1:4,l2:"推力 F（N）",min2:0,max2:60,step2:1,v2:24},
+    num:{title:"可拖动模型 · 数轴探索",sub:"拖动图面或滑杆移动数轴上的点，看它与倍数点的位置关系。",l1:"点 x 的位置",min1:-5,max1:5,step1:0.1,v1:1.5,l2:"倍数 k",min2:-3,max2:3,step2:0.5,v2:2}
+  }[k];
+  return '<div class="vlab" data-kind="'+k+'"><h4>'+cfg.title+'</h4><div class="vsub">'+cfg.sub+' 当前知识点：'+esc(t.name)+'。</div>'+
+    '<div class="vstage"></div>'+
+    '<div class="slider-row"><span>'+cfg.l1+'</span><input type="range" aria-label="'+cfg.l1+'" min="'+cfg.min1+'" max="'+cfg.max1+'" step="'+cfg.step1+'" value="'+cfg.v1+'" oninput="vlUpdate(this)"><b class="vv1"></b></div>'+
+    '<div class="slider-row"><span>'+cfg.l2+'</span><input type="range" aria-label="'+cfg.l2+'" min="'+cfg.min2+'" max="'+cfg.max2+'" step="'+cfg.step2+'" value="'+cfg.v2+'" oninput="vlUpdate(this)"><b class="vv2"></b></div>'+
+    '<div class="vread" aria-live="polite"></div></div>';
+}
+function vlFmt(n){return (Math.round(n*100)/100).toString();}
+function vlRender(box){
+  if(!box)return;var k=box.dataset.kind,rs=box.querySelectorAll('input[type=range]');
+  var p1=parseFloat(rs[0].value),p2=parseFloat(rs[1].value),svg="",read="";
+  box.querySelector(".vv1").textContent=vlFmt(p1);box.querySelector(".vv2").textContent=vlFmt(p2);
+  if(k==="func"){
+    var pts=[];for(var x=-3;x<=3.01;x+=0.15){var y=p1*x*x+p2*x;var px=170+x*48,py=115-y*22;py=Math.max(8,Math.min(212,py));pts.push(px.toFixed(1)+","+py.toFixed(1));}
+    var vx=Math.abs(p1)>0.05?-p2/(2*p1):0,vy=p1*vx*vx+p2*vx;
+    svg='<line x1="15" y1="115" x2="330" y2="115" stroke="#94a3b8"/><line x1="170" y1="8" x2="170" y2="212" stroke="#94a3b8"/><polyline points="'+pts.join(" ")+'" fill="none" stroke="#2563eb" stroke-width="3.5"/><circle cx="'+(170+vx*48)+'" cy="'+Math.max(10,Math.min(210,115-vy*22))+'" r="6" fill="#dc2626"/><text x="18" y="24">y = '+vlFmt(p1)+'x² + '+vlFmt(p2)+'x</text><text x="300" y="108">x</text>';
+    read="观察：a="+vlFmt(p1)+" 决定弯曲方向与快慢，b="+vlFmt(p2)+" 让图像倾斜；顶点约在 ("+vlFmt(vx)+", "+vlFmt(vy)+")。把 a 调到 0 附近，曲线就接近直线。";
+  }else if(k==="geo"){
+    var Ax=55,Ay=185,Cx=295,Cy=185,Bx=p1,By=p2;
+    function d(x1,y1,x2,y2){return Math.hypot(x2-x1,y2-y1)/30;}
+    var c=d(Ax,Ay,Bx,By),a=d(Bx,By,Cx,Cy),b=d(Ax,Ay,Cx,Cy),area=Math.abs((Cx-Ax)*(By-Ay))/2/900;
+    var cosB=(a*a+c*c-b*b)/(2*a*c),ang=Math.acos(Math.max(-1,Math.min(1,cosB)))*180/Math.PI;
+    svg='<polygon points="'+Ax+','+Ay+' '+Bx+','+By+' '+Cx+','+Cy+'" fill="#dbeafe" stroke="#2563eb" stroke-width="3"/><circle cx="'+Bx+'" cy="'+By+'" r="9" fill="#f97316"/><text x="'+(Ax-8)+'" y="'+(Ay+18)+'">A</text><text x="'+(Bx-4)+'" y="'+(By-14)+'">B（拖我）</text><text x="'+(Cx-4)+'" y="'+(Cy+18)+'">C</text><text x="18" y="24">底 AC 固定，移动 B</text>';
+    read="观察：AB≈"+vlFmt(c)+"，BC≈"+vlFmt(a)+"，AC="+vlFmt(b)+"；面积≈"+vlFmt(area)+"，∠B≈"+vlFmt(ang)+"°。B 越高面积越大；B 横移时面积可不变，但边长和角度会变。";
+  }else if(k==="mech"){
+    var m=p1,F=p2,fr=0.2*m*10,net=Math.max(0,F-fr),acc=net/m,arrow=30+F*3.4,blockW=54+m*7;
+    svg='<line x1="20" y1="175" x2="330" y2="175" stroke="#334155" stroke-width="3"/>'+
+      '<rect x="95" y="'+(175-blockW*0.72)+'" width="'+blockW+'" height="'+(blockW*0.72)+'" rx="8" fill="#93c5fd" stroke="#2563eb" stroke-width="3"/>'+
+      '<line x1="'+(95+blockW)+'" y1="'+(175-blockW*0.36)+'" x2="'+(95+blockW+arrow)+'" y2="'+(175-blockW*0.36)+'" stroke="#dc2626" stroke-width="5"/><polygon points="'+(95+blockW+arrow)+','+(175-blockW*0.36)+' '+(82+blockW+arrow)+','+(165-blockW*0.36)+' '+(82+blockW+arrow)+','+(185-blockW*0.36)+'" fill="#dc2626"/>'+
+      '<line x1="95" y1="160" x2="'+(95-fr*2.2)+'" y2="160" stroke="#f59e0b" stroke-width="4"/><text x="18" y="28">推力 F →</text><text x="18" y="50">← 摩擦力（最大约 '+vlFmt(fr)+' N）</text><text x="112" y="'+(168-blockW*0.36)+'">m='+vlFmt(m)+'kg</text>';
+    read=(F<=fr?"观察：推力不超过最大静摩擦，物块不动，合力为 0。":"观察：合力≈"+vlFmt(net)+" N，加速度 a=合力/m≈"+vlFmt(acc)+" m/s²。质量越大，同样推力加速越慢。");
+  }else{
+    var x=p1,kk=p2,prod=x*kk;
+    function nx(v){return 170+v*28;}
+    svg='<line x1="15" y1="115" x2="330" y2="115" stroke="#334155" stroke-width="3"/>'+[-5,-4,-3,-2,-1,0,1,2,3,4,5].map(function(v){return '<line x1="'+nx(v)+'" y1="106" x2="'+nx(v)+'" y2="124" stroke="#64748b"/><text x="'+(nx(v)-4)+'" y="145">'+v+'</text>';}).join("")+
+      '<circle cx="'+nx(x)+'" cy="115" r="9" fill="#2563eb"/><circle cx="'+nx(Math.max(-5.6,Math.min(5.6,prod)))+'" cy="78" r="9" fill="#f97316"/><line x1="'+nx(x)+'" y1="106" x2="'+nx(Math.max(-5.6,Math.min(5.6,prod)))+'" y2="87" stroke="#f59e0b" stroke-dasharray="5 4"/><text x="18" y="28">蓝点 x='+vlFmt(x)+'，橙点 kx='+vlFmt(prod)+'</text>';
+    read="观察：x="+vlFmt(x)+"，k="+vlFmt(kk)+"，kx="+vlFmt(prod)+"。k 为负数时橙点翻到原点另一侧；|k| 越大，离原点越远。";
+  }
+  box.querySelector(".vstage").innerHTML='<svg viewBox="0 0 345 220" role="img" aria-label="可拖动交互模型" onpointerdown="vlDrag(event,this)" onpointermove="vlDrag(event,this)">'+svg+'</svg>';
+  box.querySelector(".vread").textContent=read;
+}
+function vlUpdate(el){vlRender(el.closest(".vlab"));}
+function vlDrag(e,svg){
+  if(e.type==="pointermove"&&!e.buttons)return;
+  var box=svg.closest(".vlab"),r=svg.getBoundingClientRect(),ratio=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));
+  var rs=box.querySelectorAll('input[type=range]'),inp=rs[0];
+  inp.value=parseFloat(inp.min)+ratio*(parseFloat(inp.max)-parseFloat(inp.min));
+  if(box.dataset.kind==="geo"){var yr=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));rs[1].value=40+yr*120;}
+  vlRender(box);
+}
+function vlInit(){document.querySelectorAll(".vlab").forEach(vlRender);}
+
 function stars(n){return "★★★★★".slice(0,n)+"☆☆☆☆☆".slice(0,5-n);}
 
 function ancestors(t,n){
@@ -1625,7 +1699,7 @@ function selectTopic(id,keepPos){
   document.getElementById("topicDetail").innerHTML=
     '<span class="tag">'+t.subject+'</span><span class="tag">'+t.stage+'</span>'+
     '<h3>'+esc(t.name)+'</h3>'+
-    '<div class="kv"><b>核心要点</b><br>'+esc(t.key)+'</div>'+mathHtml+extraHtml+
+    '<div class="kv"><b>核心要点</b><br>'+esc(t.key)+'</div>'+mathHtml+extraHtml+visualLab(t)+
     '<p><b>先修链</b>（从左往右学，当前知识点已高亮）</p><div class="chain">'+chainHtml(t)+'</div>'+
     '<p>'+(pre?'学它之前，先确保「'+esc(pre.name)+'」已经过关。':'这是本学科的起点知识点，可以直接开始。')+
     (nx?' 学完它，接下来连着「'+esc(nx.name)+'」。':' 这是本学科当前链条的最后一环。')+'</p>'+
@@ -1633,6 +1707,7 @@ function selectTopic(id,keepPos){
     '<div class="btnrow"><button class="btn primary small" onclick="practiceTopic(\''+t.id+'\')">练这个知识点</button>'+
     '<button class="btn small" onclick="startDiagnose(\''+t.id+'\')">诊断卡点</button></div>'+
     '<div id="topicQuiz"></div>';
+  vlInit();
   if(!keepPos&&window.innerWidth<=900){
     var detail=document.getElementById("topicDetail");
     setTimeout(function(){detail.scrollIntoView({behavior:"smooth",block:"start"});},30);
