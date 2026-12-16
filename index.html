@@ -361,6 +361,16 @@ h2{margin-top:30px}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{transition:none!important}
 }
+
+.math-card{border:1px solid #dbe4f0;border-radius:14px;padding:14px;margin:12px 0;background:#fbfdff}
+.math-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.math-grid .kv{margin:0}
+.stars{color:#d97706;letter-spacing:1px}.mainline{font-weight:700;color:#1d4ed8}
+.visual{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px;margin:10px 0;overflow:auto}
+.visual svg{width:100%;height:auto;min-width:280px}
+.slider-row{display:grid;grid-template-columns:90px 1fr 70px;gap:10px;align-items:center;margin:8px 0}
+.level-btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.diag-code{display:inline-block;background:#fef3c7;color:#92400e;border-radius:999px;padding:2px 9px;font-weight:700}
+@media(max-width:700px){.math-grid{grid-template-columns:1fr}.slider-row{grid-template-columns:70px 1fr 55px}}
 </style>
 
 <style>
@@ -462,6 +472,7 @@ input[type=search]:focus{outline:3px solid #5ba5ff66;outline-offset:2px}
   <div class="controls">
     <input type="search" id="gSearch" aria-label="按学段、学科或知识点搜索" placeholder="搜索知识点，如：分数、光合作用、勾股定理…" oninput="renderTopicList()">
     <select id="gStage" onchange="renderTopicList()"><option value="">全部学段</option><option>小学</option><option>初中</option><option>高中</option></select>
+    <select id="gMain" onchange="renderTopicList()"><option value="">全部主线（数学）</option><option>数与代数</option><option>图形与几何</option><option>函数</option><option>统计与概率</option></select>
   </div>
   <div class="pills" id="gPills"></div>
   <div class="graph-grid">
@@ -894,7 +905,158 @@ TOPICS.forEach(function(t){
   if(t.idx>0){t.pre=t.subject+"-"+(t.idx-1);RELATIONS++;}
   if(t.idx<arr.length-1)t.next=t.subject+"-"+(t.idx+1);
 });
-function ancestors(t,n){var out=[],cur=t;while(cur&&cur.pre&&out.length<n){cur=BYID[cur.pre];out.unshift(cur);}return out;}
+
+/* ============ 数学优化：78节点·四主线·DAG·结构化卡片 ============ */
+var MATH_EXTRA=[
+"位置与方向|小学|用数对或方向距离确定位置，先列后行|数对 位置 方向|图形与几何|四年级上|2|3",
+"简易方程|小学|用字母表示数，等式两边同加同减同乘同除仍相等|方程 字母 等式|数与代数|五年级上|3|5",
+"多边形面积|小学|平行四边形、三角形、梯形面积都可转化成长方形推导|多边形 面积 转化|图形与几何|五年级上|3|5",
+"长方体与正方体|小学|表面积看六个面，体积=长×宽×高|长方体 正方体 表面积 体积|图形与几何|五年级下|3|5",
+"圆柱与圆锥|小学|圆柱体积=底面积×高，圆锥体积是等底等高圆柱的三分之一|圆柱 圆锥 体积|图形与几何|六年级下|3|5",
+"负数初步|小学|负数表示与正数相反意义的量，0既不是正数也不是负数|负数 正数 0|数与代数|六年级下|2|4",
+"可能性|小学|可能性大小与数量多少有关，确定事件与不确定事件要分清|可能性 概率 事件|统计与概率|五年级上|2|3",
+"数学广角（找规律）|小学|从简单情形入手列表找规律，再推广到一般|找规律 列表 归纳|数与代数|六年级上|3|3",
+"实数|初中|无理数与有理数统称实数，与数轴上的点一一对应|实数 无理数 数轴|数与代数|七年级下|3|4",
+"平面几何证明入门|初中|证明要写清依据：已知、判定、性质逐步推出结论|证明 推理 几何语言|图形与几何|七年级下|4|5",
+"反比例函数|初中|y=k/x图像是双曲线，k决定象限与增减性|反比例 双曲线 k|函数|九年级下|4|5",
+"投影与视图|初中|主视图、左视图、俯视图从三个方向刻画立体图形|投影 三视图 视图|图形与几何|九年级下|3|4",
+"位似与坐标变换|初中|位似比决定放大缩小，坐标按比例变化|位似 坐标 相似|图形与几何|九年级下|3|3",
+"统计调查|初中|全面调查与抽样调查要看对象范围，样本要有代表性|调查 样本 抽样|统计与概率|七年级下|2|4",
+"一元二次方程应用|初中|增长率、面积、传播问题先设未知数再列方程检验|应用题 增长率 面积|数与代数|九年级上|4|5",
+"圆的切线|初中|切线垂直于过切点的半径，切线长定理处理双切线|切线 切线长 半径|图形与几何|九年级上|4|5",
+"锐角三角函数应用|初中|仰角俯角、坡度问题转化为解直角三角形|仰角 俯角 坡度 应用|图形与几何|九年级下|4|5",
+"常用逻辑与不等式|高中|充分必要条件看推出方向，基本不等式注意一正二定三相等|逻辑 不等式 充分 必要|数与代数|高一上|4|5",
+"复数|高中|i²=-1，复数a+bi的实部虚部与模、共轭要分清|复数 虚数 模 共轭|数与代数|高一下|3|4",
+"空间向量|高中|用空间向量坐标证明线面平行垂直并求角与距离|空间向量 法向量 距离|图形与几何|高二上|5|5",
+"直线与平面位置关系|高中|线线、线面、面面平行垂直的判定与性质成体系|线面 面面 平行 垂直|图形与几何|高一下|4|5",
+"计数原理与二项式|高中|分类加法、分步乘法，排列组合先判断有序无序|排列 组合 二项式 计数|统计与概率|高二下|4|5",
+"随机变量分布|高中|分布列概率和为1，二项分布与超几何分布看抽取方式|分布列 二项分布 期望 方差|统计与概率|高二下|4|5",
+"成对数据统计|高中|相关系数看线性相关强弱，回归直线过样本中心点|回归 相关系数 残差|统计与概率|高二下|3|4",
+"三角恒等变换|高中|和差角、二倍角公式是化简求值的工具链|恒等变换 二倍角 和差角|函数|高一上|4|5",
+"解三角形|高中|正弦定理、余弦定理与面积公式联用解边角|正弦定理 余弦定理 解三角形|图形与几何|高一下|4|5",
+"数列求和|高中|裂项相消、错位相减、分组求和按通项结构选法|裂项 错位相减 求和|数与代数|高二上|4|5",
+"导数应用（单调极值）|高中|导数符号定单调，极值点两侧符号要变号|极值 单调 导数应用|函数|高二下|5|5",
+"圆锥曲线综合|高中|联立方程用韦达定理，弦长、中点、定点问题结构化处理|韦达 弦长 定点 圆锥曲线|图形与几何|高二上|5|5"
+];
+MATH_EXTRA.forEach(function(raw,j){
+  var p=raw.split("|");
+  var t={id:"数学-x"+j,subject:"数学",name:p[0],stage:p[1],key:p[2],kw:(p[3]||"").split(" "),idx:49+j,pre:null,next:null,mainline:p[4],grade:p[5],difficulty:+p[6],frequency:+p[7],isMathNew:true};
+  TOPICS.push(t);BYID[t.id]=t;
+});
+function mathMainline(t){
+  if(t.mainline)return t.mainline;
+  var n=t.name;
+  if(/函数|导数|三角函数/.test(n))return "函数";
+  if(/平均数|统计|概率|数据/.test(n))return "统计与概率";
+  if(/周长|面积|圆|三角形|平行|坐标系|勾股|四边形|立体|解析几何|圆锥曲线|向量|轴对称/.test(n))return "图形与几何";
+  return "数与代数";
+}
+var MATH_PRE={
+"加法与减法":["数的认识与数位"],"乘法口诀与乘法":["加法与减法"],"除法与余数":["乘法口诀与乘法"],
+"四则混合运算":["加法与减法","乘法口诀与乘法"],"长方形与正方形的周长":["加法与减法"],
+"长方形与正方形的面积":["乘法口诀与乘法","长方形与正方形的周长"],"分数的初步认识":["除法与余数"],
+"小数的认识与加减":["数的认识与数位","加法与减法"],"因数与倍数":["乘法口诀与乘法","除法与余数"],
+"分数加减法":["分数的初步认识","因数与倍数"],"分数乘除法":["分数加减法","乘法口诀与乘法"],
+"百分数":["分数的初步认识","小数的认识与加减"],"比和比例":["分数乘除法","除法与余数"],
+"圆的周长与面积":["长方形与正方形的面积","乘法口诀与乘法"],"平均数与统计图":["除法与余数"],
+"位置与方向":["数的认识与数位"],"简易方程":["四则混合运算"],"多边形面积":["长方形与正方形的面积"],
+"长方体与正方体":["长方形与正方形的面积"],"圆柱与圆锥":["圆的周长与面积","长方体与正方体"],
+"负数初步":["数的认识与数位"],"可能性":["平均数与统计图"],"数学广角（找规律）":["四则混合运算"],
+"有理数":["负数初步","分数加减法"],"整式加减":["有理数","简易方程"],"一元一次方程":["整式加减","简易方程"],
+"相交线与平行线":["位置与方向"],"平面直角坐标系":["位置与方向","有理数"],"二元一次方程组":["一元一次方程"],
+"不等式与不等式组":["一元一次方程","有理数"],"三角形与全等":["相交线与平行线","多边形面积"],
+"轴对称与等腰三角形":["三角形与全等"],"整式乘法与因式分解":["整式加减"],"分式":["分数乘除法","整式乘法与因式分解"],
+"二次根式":["实数","乘法口诀与乘法"],"勾股定理":["三角形与全等","乘法口诀与乘法","长方形与正方形的面积"],
+"平行四边形与特殊四边形":["三角形与全等","相交线与平行线"],"一次函数":["平面直角坐标系","比和比例","一元一次方程"],
+"数据的分析":["平均数与统计图","统计调查"],"一元二次方程":["整式乘法与因式分解","二次根式"],
+"二次函数":["一元二次方程","一次函数","平面直角坐标系"],"圆":["三角形与全等","相交线与平行线"],
+"概率初步":["可能性","分数的初步认识"],"相似三角形":["比和比例","三角形与全等"],"锐角三角函数":["相似三角形","勾股定理"],
+"实数":["有理数"],"平面几何证明入门":["相交线与平行线","三角形与全等"],
+"反比例函数":["一次函数","分式","平面直角坐标系"],"投影与视图":["长方体与正方体","圆柱与圆锥"],
+"位似与坐标变换":["相似三角形","平面直角坐标系"],"统计调查":["平均数与统计图"],
+"一元二次方程应用":["一元二次方程","百分数"],"圆的切线":["圆","勾股定理"],"锐角三角函数应用":["锐角三角函数"],
+"集合与逻辑用语":["不等式与不等式组"],"函数概念与性质":["一次函数","二次函数","反比例函数"],
+"指数与对数函数":["函数概念与性质","整式乘法与因式分解"],"三角函数":["锐角三角函数","函数概念与性质"],
+"平面向量":["平面直角坐标系","相似三角形"],"数列":["函数概念与性质","数学广角（找规律）"],
+"立体几何初步":["投影与视图","平面几何证明入门"],"解析几何：直线与圆":["平面直角坐标系","圆","一次函数"],
+"圆锥曲线":["解析几何：直线与圆","函数概念与性质"],"导数及其应用":["函数概念与性质"],
+"概率与统计":["概率初步","数据的分析"],"常用逻辑与不等式":["集合与逻辑用语","不等式与不等式组"],
+"复数":["实数","一元二次方程"],"空间向量":["平面向量","立体几何初步"],"直线与平面位置关系":["立体几何初步"],
+"计数原理与二项式":["概率初步","整式乘法与因式分解"],"随机变量分布":["计数原理与二项式","概率与统计"],
+"成对数据统计":["数据的分析","一次函数"],"三角恒等变换":["三角函数"],"解三角形":["锐角三角函数","三角恒等变换"],
+"数列求和":["数列"],"导数应用（单调极值）":["导数及其应用","函数概念与性质"],
+"圆锥曲线综合":["圆锥曲线","一元二次方程","平面向量"]
+};
+var MATH_WEAK={"二次函数":["轴对称与等腰三角形"],"勾股定理":["轴对称与等腰三角形"],"一次函数":["二元一次方程组"],"导数及其应用":["三角函数"]};
+var MATH_CROSS={"一次函数":["物理|机械运动与速度"],"二次函数":["物理|机械运动与速度"],"概率初步":["生物|遗传与变异"]};
+function mathByName(n){return TOPICS.filter(function(t){return t.subject==="数学"&&t.name===n;})[0];}
+TOPICS.filter(function(t){return t.subject==="数学";}).forEach(function(t){
+  t.mainline=mathMainline(t);
+  t.grade=t.grade||(t.stage==="小学"?"小学阶段":t.stage==="初中"?"初中阶段":"高中阶段");
+  t.difficulty=t.difficulty||(t.stage==="小学"?2:t.stage==="初中"?3:4);
+  t.frequency=t.frequency||(/函数|方程|勾股|圆|概率|导数|数列|三角形/.test(t.name)?5:3);
+  t.strong=(MATH_PRE[t.name]||[]).map(mathByName).filter(Boolean);
+  t.weak=(MATH_WEAK[t.name]||[]).map(mathByName).filter(Boolean);
+  t.cross=(MATH_CROSS[t.name]||[]).map(function(x){var p=x.split("|");return TOPICS.filter(function(y){return y.subject===p[0]&&y.name.indexOf(p[1])>=0;})[0];}).filter(Boolean);
+  t.pre=t.strong.length?t.strong[0].id:null;
+});
+TOPICS.filter(function(t){return t.subject==="数学";}).forEach(function(t){
+  t.nexts=TOPICS.filter(function(x){return x.subject==="数学"&&x.strong&&x.strong.indexOf(t)>=0;});
+  t.next=t.nexts.length?t.nexts[0].id:null;
+});
+RELATIONS=TOPICS.reduce(function(sum,t){return sum+(t.subject==="数学"?(t.strong?t.strong.length:0):(t.pre?1:0));},0);
+var MATH_CARD={
+"二次函数":{def:"形如 y=ax²+bx+c（a≠0）的函数，图像是抛物线；a定开口，顶点定位置。",formula:"顶点式 y=a(x-h)²+k；对称轴 x=-b/(2a)；顶点 (-b/2a,(4ac-b²)/4a)",example:"y=x²-4x+3=(x-2)²-1，顶点(2,-1)，对称轴x=2，交x轴于(1,0)、(3,0)，1<x<3时y<0。",pitfalls:["E2 对称轴符号写反：x=-2","E1 a<0时把最大值说成最小值","E3 配方常数项漏减"]},
+"勾股定理":{def:"直角三角形两直角边平方和等于斜边平方。",formula:"a²+b²=c²（c为斜边）",example:"直角边3、4，斜边√(3²+4²)=5；三边正方形面积9+16=25。",pitfalls:["E1 非直角三角形也套用","E2 把斜边当直角边","E3 只加边长不平方"]},
+"不等式与不等式组":{def:"用不等号连接的式子；不等式组的解集是各解集的公共部分。",formula:"乘除负数变号；数轴空心不含端点、实心含端点",example:"x>-1且x≤1，数轴公共部分为 -1<x≤1。",pitfalls:["E2 乘除负数忘记变号","E4 空心实心看反","E1 把并集当公共部分"]},
+"一次函数":{def:"y=kx+b（k≠0）的图像是直线，k定增减，b为y轴截距。",formula:"k>0递增，k<0递减；与y轴交于(0,b)",example:"y=2x+1过(0,1)、(-1/2,0)，x增大时y增大。",pitfalls:["E1 k与b作用混淆","E2 求交点代入错误","E4 增减性看反"]},
+"反比例函数":{def:"y=k/x（k≠0）的图像是双曲线。",formula:"k>0在一、三象限；k<0在二、四象限",example:"y=6/x过(2,3)，x>0时y随x增大而减小。",pitfalls:["E1 忘记x≠0","E4 增减性不分象限","E2 k的几何意义漏绝对值"]},
+"一元二次方程":{def:"只含一个未知数且最高次数为2的整式方程。",formula:"x=[-b±√(b²-4ac)]/(2a)；Δ=b²-4ac",example:"x²-4x+3=0分解为(x-1)(x-3)=0，x=1或3。",pitfalls:["E2 求根公式漏负号","E3 Δ计算符号错","E4 应用题不检验根"]},
+"导数应用（单调极值）":{def:"导数符号决定单调性，极值点两侧导数变号。",formula:"f'>0递增，f'<0递减；极值看变号",example:"f=x³-3x，f'=3x²-3，x=-1极大、x=1极小。",pitfalls:["E1 导数为0就断定极值","E2 求导公式错","E4 单调区间写反"]},
+"分数加减法":{def:"异分母分数先通分化同分母，再分子相加减。",formula:"a/c±b/c=(a±b)/c，结果约分",example:"1/2+1/3=3/6+2/6=5/6。",pitfalls:["E2 分母也相加","E3 通分分子漏乘","E1 结果不约分"]}
+};
+function mathCard(t){
+  var c=MATH_CARD[t.name]||{};
+  return {
+    def:c.def||("「"+t.name+"」是"+t.mainline+"主线在"+t.stage+"阶段的核心节点："+t.key+"。"),
+    formula:c.formula||t.key,
+    example:c.example||("例题：用「"+t.name+"」要点解题——先识别条件，再按「"+t.key+"」列式/作图，最后检验结果是否符合题意。"),
+    pitfalls:c.pitfalls||["E1 概念边界不清，把相近概念混用","E2 公式/法则记错或漏条件","E4 审题漏看单位、范围或关键词"]
+  };
+}
+function svgQuad(a,c){
+  a=(a===undefined?1:a);c=(c===undefined?3:c);if(Math.abs(a)<0.1)a=a<0?-0.1:0.1;
+  var pts=[];for(var x=-1;x<=5.01;x+=0.2){var y=a*x*x-4*a*x+c;var px=30+(x+1)*45,py=190-(y+2)*18;py=Math.max(8,Math.min(205,py));pts.push(px.toFixed(1)+","+py.toFixed(1));}
+  var vx=30+3*45,vy=190-((c-4*a)+2)*18;
+  return '<svg viewBox="0 0 320 220" role="img" aria-label="二次函数图像"><line x1="20" y1="154" x2="305" y2="154" stroke="#94a3b8"/><line x1="75" y1="10" x2="75" y2="210" stroke="#94a3b8"/><line x1="'+vx+'" y1="10" x2="'+vx+'" y2="210" stroke="#f59e0b" stroke-dasharray="5 4"/><polyline points="'+pts.join(" ")+'" fill="none" stroke="#2563eb" stroke-width="3"/><circle cx="'+vx+'" cy="'+Math.max(12,Math.min(205,vy))+'" r="5" fill="#dc2626"/><text x="235" y="28" font-size="13">对称轴 x=2</text><text x="'+(vx+8)+'" y="'+Math.max(22,Math.min(200,vy+16))+'" font-size="13">顶点</text><text x="292" y="148">x</text><text x="82" y="20">y</text></svg><p class="sub">y='+a.toFixed(1)+'x²-'+(4*a).toFixed(1)+'x+'+c.toFixed(1)+'，拖动滑杆看开口与截距变化。</p>';
+}
+function mathVisual(t){
+  var n=t.name,html="";
+  if(/二次函数|函数概念|导数/.test(n))html+='<div class="visual"><b>数形结合 · 二次函数图像</b><div id="quadSvg">'+svgQuad(1,3)+'</div>'+
+    '<div class="slider-row"><span>a（开口）</span><input type="range" min="-2" max="2" step="0.1" value="1" oninput="updateQuad(this)"><b id="quadA">1.0</b></div>'+
+    '<div class="slider-row"><span>c（截距）</span><input type="range" min="-2" max="6" step="0.5" value="3" oninput="updateQuad(this)"><b id="quadC">3.0</b></div></div>';
+  if(/勾股|锐角三角|解三角形/.test(n))html+='<div class="visual"><b>数形结合 · 勾股面积图</b><svg viewBox="0 0 320 230"><rect x="70" y="130" width="90" height="90" fill="#dbeafe" stroke="#2563eb"/><rect x="160" y="70" width="120" height="120" fill="#fef3c7" stroke="#d97706"/><polygon points="160,190 160,70 70,190" fill="#dcfce7" stroke="#16a34a" stroke-width="3"/><text x="92" y="180">3²=9</text><text x="190" y="135">4²=16</text><text x="112" y="118">5</text><text x="205" y="55">9+16=25=5²</text></svg></div>';
+  if(/不等式/.test(n))html+='<div class="visual"><b>数形结合 · 不等式组数轴</b><svg viewBox="0 0 340 130"><line x1="20" y1="70" x2="320" y2="70" stroke="#334155" stroke-width="2"/><line x1="110" y1="70" x2="230" y2="70" stroke="#f97316" stroke-width="8"/><circle cx="110" cy="70" r="8" fill="#fff" stroke="#dc2626" stroke-width="3"/><circle cx="230" cy="70" r="8" fill="#dc2626"/><text x="82" y="42">x&gt;-1 空心</text><text x="198" y="42">x≤1 实心</text><text x="132" y="105">解集 -1&lt;x≤1</text></svg></div>';
+  if(!html&&t.mainline==="函数")html+='<div class="visual"><b>数形结合实验室</b><div id="quadSvg">'+svgQuad(1,3)+'</div><div class="slider-row"><span>a</span><input type="range" min="-2" max="2" step="0.1" value="1" oninput="updateQuad(this)"><b id="quadA">1.0</b></div><div class="slider-row"><span>c</span><input type="range" min="-2" max="6" step="0.5" value="3" oninput="updateQuad(this)"><b id="quadC">3.0</b></div></div>';
+  return html;
+}
+function updateQuad(el){
+  var box=el.closest(".visual");var rs=box.querySelectorAll('input[type=range]');
+  var a=parseFloat(rs[0].value),c=parseFloat(rs[1].value);
+  box.querySelector("#quadSvg").innerHTML=svgQuad(a,c);
+  box.querySelector("#quadA").textContent=a.toFixed(1);box.querySelector("#quadC").textContent=c.toFixed(1);
+}
+function stars(n){return "★★★★★".slice(0,n)+"☆☆☆☆☆".slice(0,5-n);}
+
+function ancestors(t,n){
+  if(t.subject==="数学"&&t.strong){
+    var seen={},out=[];
+    (function walk(x){(x.strong||[]).forEach(function(p){if(!seen[p.id]){seen[p.id]=1;walk(p);out.push(p);}});})(t);
+    var depth={};(function dep(x){if(depth[x.id]!==undefined)return depth[x.id];depth[x.id]=0;var d=(x.strong||[]).reduce(function(m,p){return Math.max(m,dep(p)+1);},0);depth[x.id]=d;return d;})(t);
+    out.sort(function(a,b){return depth[a.id]-depth[b.id];});return out.slice(-n);
+  }
+  var out=[],cur=t;while(cur&&cur.pre&&out.length<n){cur=BYID[cur.pre];out.unshift(cur);}return out;
+}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function rnd(a,b){return a+Math.floor(Math.random()*(b-a+1));}
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var x=a[i];a[i]=a[j];a[j]=x;}return a;}
@@ -917,7 +1079,7 @@ function conceptQ(t){
 function numQ(stem,correct,distractors,explain,t){
   var set={};set[correct]=1;var opts=[correct];
   distractors.forEach(function(d){if(opts.length<4&&!set[d]){set[d]=1;opts.push(d);}});
-  while(opts.length<4){var d=String(Number(correct)+rnd(2,9)*(Math.random()<.5?-1:1));if(!set[d]){set[d]=1;opts.push(d);}}
+  while(opts.length<4){var base=parseFloat(correct);var d=isNaN(base)?("其他选项"+opts.length):String(base+rnd(2,9)*(Math.random()<.5?-1:1));if(!set[d]){set[d]=1;opts.push(d);}}
   opts=shuffle(opts);
   return {stem:stem,opts:opts,ans:opts.indexOf(correct),explain:explain,topicId:t.id,subject:t.subject,stage:t.stage,topicName:t.name};
 }
@@ -947,14 +1109,48 @@ function templateQ(t){
 }
 var HAS_TEMPLATE={};
 TOPICS.forEach(function(t){if(templateQ(t))HAS_TEMPLATE[t.id]=1;});
-function questionFor(t){
+
+function codedQ(stem,correct,wrong,explain,t,level){
+  var items=[{o:correct,c:""}].concat(wrong.map(function(w){return{o:w[0],c:w[1]};}));
+  items=shuffle(items);
+  return {stem:stem,opts:items.map(function(x){return x.o;}),codes:items.map(function(x){return x.c;}),
+    ans:items.findIndex(function(x){return x.c===""}),explain:explain,topicId:t.id,subject:t.subject,stage:t.stage,topicName:t.name,level:level};
+}
+function mathLevelQ(t,level){
+  var card=mathCard(t);
+  if(level===1){
+    if(t.name==="二次函数")return codedQ("抛物线 y=x²-4x+3 的对称轴是？","直线 x=2",[["直线 x=-2","E2"],["直线 x=4","E2"],["直线 x=3","E1"]],"x=-b/(2a)=4/2=2。",t,1);
+    return codedQ("关于「"+t.name+"」，下列哪项是必须避免的易错点？",card.pitfalls[0].replace(/^E\d\s*/,""),
+      [["先看清条件再套用要点","E1"],["公式使用前核对适用范围","E1"],["算完代回检验","E4"]],
+      "易错点："+card.pitfalls.join("；")+"。",t,1);
+  }
+  if(level===2){
+    var q=templateQ(t);if(q){q.level=2;q.codes=q.opts.map(function(o,i){return i===q.ans?"":pick(["E2","E3","E3"]);});return q;}
+    var a=rnd(3,12),b=rnd(2,9);
+    return codedQ("计算练习："+a+"×"+b+"+"+b+" = ?",String(a*b+b),[[String(a*b),"E3"],[String((a+1)*b+1),"E3"],[String(a+b),"E2"]],
+      "先乘后加："+a+"×"+b+"="+(a*b)+"，再+"+b+"="+(a*b+b)+"。结合「"+t.name+"」要点："+t.key,t,2);
+  }
+  if(level===3){
+    return codedQ("应用情境：题目涉及「"+t.name+"」，已知条件与所求量已标出。最合理的解题入口是？",
+      "按要点列式/作图："+t.key,
+      [["跳过条件直接套最熟悉的公式","E4"],["只看数字大小猜答案","E1"],["把单位和范围忽略不计","E4"]],
+      card.example,t,3);
+  }
+  var pre=t.strong&&t.strong.length?t.strong.map(function(x){return x.name;}).join("、"):"前置基础";
+  return codedQ("综合迁移：「"+t.name+"」与先修「"+pre+"」结合出题时，正确路径是？",
+    "先用先修节点转化条件，再用本节点要点求解并检验",
+    [["只用本节点公式，不处理先修条件","E5"],["先修不会也直接硬算到底","E5"],["求出结果不检验范围与单位","E4"]],
+    "综合题先拆节点："+pre+" → "+t.name+"。"+card.example,t,4);
+}
+function questionFor(t,level){
+  if(t.subject==="数学")return mathLevelQ(t,level||pick([1,2,2,3]));
   if(HAS_TEMPLATE[t.id]&&Math.random()<0.75){var q=templateQ(t);if(q)return q;}
   return conceptQ(t);
 }
 var POOL_SIZE=TOPICS.length*2+Object.keys(HAS_TEMPLATE).length*8;
 
 /* ============ 全局状态（仅当前页面，靠同步码备份） ============ */
-var state={profile:{name:"",stage:"初中",subject:"数学"},wrong:[],history:{done:0,right:0,bySubject:{}}};
+var state={profile:{name:"",stage:"初中",subject:"数学"},wrong:[],history:{done:0,right:0,bySubject:{}},mastery:{}};
 var VIEWS=[["home","首页"],["graph","知识图谱"],["diagnose","诊断"],["practice","题库练习"],["wrong","错题本"],["photo","拍照识错"],["checkup","月度体检"],["profile","孩子档案"]];
 var curView="home",gSubject="",curTopic=null;
 function show(v){
@@ -1023,7 +1219,9 @@ function setGSubject(s){gSubject=s;renderPills();renderTopicList();}
 function filteredTopics(){
   var q=document.getElementById("gSearch").value.trim();
   var st=document.getElementById("gStage").value;
-  return TOPICS.filter(function(t){
+  var gm=document.getElementById("gMain")?document.getElementById("gMain").value:"";
+  var list=TOPICS.filter(function(t){
+    if(gm&&!(t.subject==="数学"&&t.mainline===gm))return false;
     if(gSubject&&t.subject!==gSubject)return false;
     if(st&&t.stage!==st)return false;
     if(!catalogMatch(q,[t.name,t.subject,t.stage,t.key,...t.kw].join(" ")))return false;
@@ -1034,11 +1232,18 @@ function renderTopicList(){
   var list=filteredTopics();
   document.getElementById("gCount").textContent="共 "+list.length+" 个知识点";
   document.getElementById("topicList").innerHTML=list.length?list.map(function(t){
-    return '<button class="'+(curTopic&&curTopic.id===t.id?"on":"")+'" onclick="selectTopic(\''+t.id+'\')">'+esc(t.name)+'<small>'+t.subject+" · "+t.stage+'</small></button>';
+    return '<button class="'+(curTopic&&curTopic.id===t.id?"on":"")+'" onclick="selectTopic(\''+t.id+'\')">'+esc(t.name)+'<small>'+t.subject+" · "+t.stage+(t.mainline?" · "+t.mainline:"")+(state.mastery&&state.mastery[t.id]!==undefined?" · 掌握"+state.mastery[t.id]:"")+'</small></button>';
   }).join(""):'<div class="empty">没有匹配的知识点，换个关键词试试。</div>';
   if(!list.length)document.getElementById("topicDetail").innerHTML='<div class="empty">换个关键词或学科，知识点讲解会显示在这里。</div>';
 }
 function chainHtml(t){
+  if(t.subject==="数学"){
+    var pre=(t.strong||[]).map(function(x){return '<button onclick="selectTopic(\''+x.id+'\')">'+esc(x.name)+'</button>';}).join('<span class="arr">+</span>');
+    var weak=(t.weak||[]).map(function(x){return '<button onclick="selectTopic(\''+x.id+'\')">'+esc(x.name)+'(弱)</button>';}).join("");
+    var cross=(t.cross||[]).map(function(x){return '<button onclick="selectTopic(\''+x.id+'\')">'+esc(x.subject+"·"+x.name)+'(跨)</button>';}).join("");
+    var nxt=(t.nexts||[]).slice(0,6).map(function(x){return '<button onclick="selectTopic(\''+x.id+'\')">'+esc(x.name)+'</button>';}).join("");
+    return (pre?pre+'<span class="arr">→</span>':"")+'<button class="cur">'+esc(t.name)+'</button>'+(nxt?'<span class="arr">→</span>'+nxt:"")+(weak||cross?'<div class="sub">关联：'+weak+cross+'</div>':"");
+  }
   var chain=ancestors(t,6).concat([t]);
   var html=chain.map(function(x,i){
     return (i?'<span class="arr">→</span>':"")+'<button class="'+(x.id===t.id?"cur":"")+'" onclick="selectTopic(\''+x.id+'\')">'+esc(x.name)+'</button>';
@@ -1052,13 +1257,25 @@ function selectTopic(id,keepPos){
   renderTopicList();
   var t=curTopic;
   var pre=t.pre?BYID[t.pre]:null, nx=t.next?BYID[t.next]:null;
+  var mathHtml="";
+  if(t.subject==="数学"){
+    var card=mathCard(t);
+    mathHtml='<div class="math-card"><span class="mainline">'+t.mainline+'主线</span> · '+esc(t.grade)+
+      ' · 难度 <span class="stars">'+stars(t.difficulty)+'</span> · 考频 <span class="stars">'+stars(t.frequency)+'</span>'+
+      (state.mastery&&state.mastery[t.id]!==undefined?' · 掌握度 <b>'+state.mastery[t.id]+'</b>':'')+
+      '<div class="math-grid"><div class="kv"><b>核心定义</b><br>'+esc(card.def)+'</div>'+
+      '<div class="kv"><b>公式与图示</b><br>'+esc(card.formula)+'</div>'+
+      '<div class="kv"><b>例题</b><br>'+esc(card.example)+'</div>'+
+      '<div class="kv"><b>易错点</b><br>'+card.pitfalls.map(esc).join("<br>")+'</div></div>'+mathVisual(t)+'</div>';
+  }
   document.getElementById("topicDetail").innerHTML=
     '<span class="tag">'+t.subject+'</span><span class="tag">'+t.stage+'</span>'+
     '<h3>'+esc(t.name)+'</h3>'+
-    '<div class="kv"><b>核心要点</b><br>'+esc(t.key)+'</div>'+
+    '<div class="kv"><b>核心要点</b><br>'+esc(t.key)+'</div>'+mathHtml+
     '<p><b>先修链</b>（从左往右学，当前知识点已高亮）</p><div class="chain">'+chainHtml(t)+'</div>'+
     '<p>'+(pre?'学它之前，先确保「'+esc(pre.name)+'」已经过关。':'这是本学科的起点知识点，可以直接开始。')+
     (nx?' 学完它，接下来连着「'+esc(nx.name)+'」。':' 这是本学科当前链条的最后一环。')+'</p>'+
+    (t.subject==="数学"?'<div class="level-btns">'+[1,2,3,4].map(function(L){return '<button class="btn small" onclick="practiceTopic(\''+t.id+'\','+L+')">L'+L+' '+(["","概念","计算","应用","综合"][L])+'</button>';}).join("")+'</div>':"")+
     '<div class="btnrow"><button class="btn primary small" onclick="practiceTopic(\''+t.id+'\')">练这个知识点</button>'+
     '<button class="btn small" onclick="startDiagnose(\''+t.id+'\')">诊断卡点</button></div>'+
     '<div id="topicQuiz"></div>';
@@ -1067,8 +1284,8 @@ function selectTopic(id,keepPos){
     setTimeout(function(){detail.scrollIntoView({behavior:"smooth",block:"start"});},30);
   }
 }
-function practiceTopic(id){
-  var t=BYID[id];var qs=[];for(var i=0;i<5;i++)qs.push(questionFor(t));
+function practiceTopic(id,level){
+  var t=BYID[id];var qs=[];for(var i=0;i<5;i++)qs.push(questionFor(t,level));
   runQuiz(document.getElementById("topicQuiz"),qs,"「"+t.name+"」专项练习",null);
 }
 
@@ -1087,7 +1304,7 @@ function runQuiz(box,qs,title,onDone){
       return;
     }
     var q=qs[idx];
-    box.innerHTML='<div class="panel"><div class="qmeta">'+esc(title)+' · 第 '+(idx+1)+' / '+qs.length+' 题 · '+q.subject+' · '+q.stage+' · '+esc(q.topicName)+'</div>'+
+    box.innerHTML= '<div class="panel"><div class="qmeta">'+esc(title)+' · 第 '+(idx+1)+' / '+qs.length+' 题 · '+q.subject+' · '+q.stage+' · '+esc(q.topicName)+(q.level?' · L'+q.level:'')+'</div>'+
       '<div class="progress"><i style="width:'+(idx/qs.length*100)+'%"></i></div>'+
       '<div class="qstem">'+esc(q.stem)+'</div>'+
       q.opts.map(function(o,i){return '<button class="opt" data-i="'+i+'">'+("ABCD"[i])+". "+esc(o)+'</button>';}).join("")+
@@ -1099,12 +1316,14 @@ function runQuiz(box,qs,title,onDone){
         var i=Number(btn.getAttribute("data-i")),ok=i===q.ans;
         opts.forEach(function(b,j){b.disabled=true;if(j===q.ans)b.classList.add("right");else if(j===i)b.classList.add("wrong");});
         ex.style.display="block";
-        ex.innerHTML=(ok?"<b>答对了。</b>":"<b>答错了，正确答案是 "+"ABCD"[q.ans]+"。</b>")+"<br>"+esc(q.explain);
+        var code=(!ok&&q.codes&&q.codes[i])?q.codes[i]:"";
+        var codeName={"E1":"E1 概念错","E2":"E2 公式错","E3":"E3 计算错","E4":"E4 审题错","E5":"E5 先修缺口"}[code]||"";
+        ex.innerHTML=(ok?"<b>答对了。</b>":"<b>答错了，正确答案是 "+"ABCD"[q.ans]+"。</b>")+(codeName?' <span class="diag-code">'+codeName+'</span>':"")+"<br>"+esc(q.explain);
         next.style.display="inline-block";
         next.textContent=idx===qs.length-1?"查看结果":"下一题";
-        results.push({q:q,ok:ok,picked:i});
+        results.push({q:q,ok:ok,picked:i,code:code});
         if(ok)right++;
-        recordResult(q,ok);
+        recordResult(q,ok,code);
         setTimeout(function(){next.scrollIntoView({behavior:"smooth",block:"nearest"});},60);
       };
     });
@@ -1113,14 +1332,18 @@ function runQuiz(box,qs,title,onDone){
   }
   render();
 }
-function recordResult(q,ok){
+function recordResult(q,ok,code){
   state.history.done++;if(ok)state.history.right++;
   var bs=state.history.bySubject[q.subject]||(state.history.bySubject[q.subject]={done:0,right:0});
   bs.done++;if(ok)bs.right++;
+  if(!state.mastery)state.mastery={};
+  var delta=ok?({1:10,2:15,3:20,4:30}[q.level]||10):-15;
+  state.mastery[q.topicId]=Math.max(0,Math.min(100,(state.mastery[q.topicId]===undefined?50:state.mastery[q.topicId])+delta));
   if(!ok){
     var key=q.stem;
+    var sameTopic=state.wrong.filter(function(w){return w.topicId===q.topicId;}).length;
     if(!state.wrong.some(function(w){return w.stem===key;}))
-      state.wrong.push({stem:q.stem,opts:q.opts,ans:q.ans,explain:q.explain,topicId:q.topicId,subject:q.subject,stage:q.stage,topicName:q.topicName});
+      state.wrong.push({stem:q.stem,opts:q.opts,ans:q.ans,explain:q.explain,topicId:q.topicId,subject:q.subject,stage:q.stage,topicName:q.topicName,level:q.level||null,code:code||(sameTopic>=1?"E5":"E1"),reviewAt:Date.now()+86400000,reviewStep:1});
   }else{
     state.wrong=state.wrong.filter(function(w){return w.stem!==q.stem;});
   }
@@ -1148,7 +1371,7 @@ function startDiagnose(id){
       extra.innerHTML="<h3 style='margin-top:0'>诊断结论</h3><p>先修链全部过关，「"+esc(t.name)+"」本身的要点再巩固一遍即可："+esc(t.key)+"</p>";
     }else{
       var wt=BYID[firstWrong.q.topicId];
-      extra.innerHTML="<h3 style='margin-top:0'>诊断结论</h3><p>最早卡住的一环是「<b>"+esc(wt.name)+"</b>」（"+wt.subject+" · "+wt.stage+"）。建议先补这一环："+esc(wt.key)+"</p>"+
+      extra.innerHTML="<h3 style='margin-top:0'>诊断结论</h3><p><span class=\"diag-code\">E5 先修缺口</span> 最早卡住的一环是「<b>"+esc(wt.name)+"</b>」（"+wt.subject+" · "+wt.stage+(wt.mainline?" · "+wt.mainline:"")+"）。建议先补这一环："+esc(wt.key)+"</p>"+
         '<div class="btnrow"><button class="btn primary small" onclick="selectTopic(\''+wt.id+'\')">去图谱看这一环</button></div>';
     }
     box.appendChild(extra);
@@ -1174,7 +1397,7 @@ function renderWrong(){
   box.innerHTML=state.wrong.map(function(w,i){
     return '<div class="wrong-item"><span class="tag">'+w.subject+'</span><span class="tag">'+esc(w.topicName)+'</span>'+
       '<p><b>'+esc(w.stem)+'</b></p><p>正确答案：'+("ABCD"[w.ans])+". "+esc(w.opts[w.ans])+'</p>'+
-      '<p style="color:var(--mut)">'+esc(w.explain)+'</p>'+
+       '<p style="color:var(--mut)">'+esc(w.explain)+'</p>'+(w.code?'<p><span class="diag-code">'+esc(w.code)+' '+esc({E1:'概念错',E2:'公式错',E3:'计算错',E4:'审题错',E5:'先修缺口'}[w.code]||'')+'</span> '+(w.level?'L'+w.level+' · ':'')+(w.reviewAt?'间隔复习：'+new Date(w.reviewAt).toLocaleDateString():'')+'</p>':'')+
       '<div class="btnrow"><button class="btn small" onclick="selectTopic(\''+w.topicId+'\')">回图谱补这一环</button>'+
       '<button class="btn small" onclick="removeWrong('+i+')">移除</button></div></div>';
   }).join("");
@@ -1185,7 +1408,7 @@ function redoWrong(){
   if(!state.wrong.length){document.getElementById("wrongQuiz").innerHTML='<div class="panel empty">暂无错题可重做。</div>';return;}
   var qs=shuffle(state.wrong).map(function(w){
     var opts=shuffle(w.opts);
-    return {stem:w.stem,opts:opts,ans:opts.indexOf(w.opts[w.ans]),explain:w.explain,topicId:w.topicId,subject:w.subject,stage:w.stage,topicName:w.topicName};
+    return {stem:w.stem,opts:opts,ans:opts.indexOf(w.opts[w.ans]),explain:w.explain,topicId:w.topicId,subject:w.subject,stage:w.stage,topicName:w.topicName,level:w.level,codes:opts.map(function(o){return o===w.opts[w.ans]?"":(w.code||"E1");})};
   });
   runQuiz(document.getElementById("wrongQuiz"),qs,"错题重做",function(){renderWrong();});
 }
