@@ -1227,6 +1227,7 @@ function filteredTopics(){
     if(!catalogMatch(q,[t.name,t.subject,t.stage,t.key,...t.kw].join(" ")))return false;
     return true;
   });
+  return list;
 }
 function renderTopicList(){
   var list=filteredTopics();
